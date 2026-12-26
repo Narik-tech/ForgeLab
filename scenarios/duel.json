@@ -1,0 +1,10 @@
+{
+  "name": "The Cinder Warden",
+  "scene": "res://demo/arena.tscn",
+  "ticks": 300,
+  "options": {"seed": 4, "bot": "expert"},
+  "checks": [
+    {"event":"evade","gte":1},
+    {"event":"damage","where":{"target":"boss"},"gte":1}
+  ]
+}

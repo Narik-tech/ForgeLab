@@ -1,0 +1,5 @@
+{
+  "name":"Unprotected sweep", "scene":"res://demo/arena.tscn","ticks":60,
+  "checks":[{"event":"damage","where":{"target":"player","amount":25},"tick":40,"eq":1},
+            {"field":"player_hp","eq":75}]
+}

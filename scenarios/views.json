@@ -1,0 +1,10 @@
+[
+ {"op":"open","scene":"res://demo/arena.tscn"},
+ {"op":"step","ticks":40,"inputs":[{"action":"dodge","tick":30}]},
+ {"op":"capture","pass":"color","name":"impact.png"},
+ {"op":"capture","pass":"collision","name":"capsules.png"},
+ {"op":"capture","pass":"depth","name":"depth.png","range":15},
+ {"op":"capture","pass":"ids","name":"objects.png"},
+ {"op":"capture","pass":"navigation","name":"walkable.png","orbit":{"target":[0,0,0],"pitch":80,"distance":22}},
+ {"op":"capture","pass":"unshaded","name":"boss.png","orbit":{"target":"Boss","height":1.5,"yaw":55,"distance":5.5}}
+]

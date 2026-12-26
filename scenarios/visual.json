@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "name": "Inside the sweep",
+  "scene": "res://demo/arena.tscn",
+  "ticks": 60,
+  "sample": 1,
+  "options": {
+    "attack": "sweep",
+    "seed": 7
+  },
+  "inputs": [
+    {
+      "action": "dodge",
+      "tick": 30
+    }
+  ],
+  "checks": [
+    {
+      "label": "Startup still vulnerable",
+      "field": "invulnerable",
+      "tick": 32,
+      "eq": false
+    },
+    {
+      "label": "I-frames active at contact",
+      "field": "invulnerable",
+      "tick": 40,
+      "eq": true
+    },
+    {
+      "label": "Confirmed evade",
+      "event": "evade",
+      "tick": 40,
+      "eq": 1
+    },
+    {
+      "label": "No damage to player",
+      "event": "damage",
+      "where": {
+        "target": "player"
+      },
+      "eq": 0
+    },
+    {
+      "label": "Roll ended",
+      "field": "invulnerable",
+      "tick": 48,
+      "eq": false
+    },
+    {
+      "label": "Full health",
+      "field": "player_hp",
+      "eq": 100
+    }
+  ],
+  "captures": [
+    {
+      "tick": 1
+    },
+    {
+      "tick": 25
+    },
+    {
+      "tick": 33
+    },
+    {
+      "tick": 40
+    },
+    {
+      "tick": 47
+    },
+    {
+      "tick": 58
+    }
+  ]
+}

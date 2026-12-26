@@ -1,0 +1,10 @@
+[
+ {"op":"open","scene":"res://demo/arena.tscn"},
+ {"op":"step","ticks":29},
+ {"op":"save","name":"windup"},
+ {"op":"step","ticks":31},
+ {"op":"load","name":"windup"},
+ {"op":"step","ticks":31,"inputs":[{"tick":30,"action":"dodge"}]},
+ {"op":"events","kind":"evade"},
+ {"op":"query","kind":"camera","target":"Boss"}
+]

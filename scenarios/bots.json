@@ -1,0 +1,7 @@
+{
+ "base":{"name":"Player policies","scene":"res://demo/arena.tscn","ticks":3000,
+         "options":{"bot":"expert","seed":1},"checks":[{"field":"stamina","gte":0},{"field":"player_hp","gte":0}]},
+ "vary":{"options.bot":["beginner","intermediate","expert","aggressive","defensive","explorer","exploit","chaos"],
+         "options.seed":{"start":1,"stop":6}},
+ "fields":["tick","outcome","player_hp","boss_hp","phase","stamina"]
+}

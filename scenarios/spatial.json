@@ -1,0 +1,16 @@
+{
+  "name":"Lock-on during a side roll",
+  "scene":"res://demo/arena.tscn",
+  "ticks":60,
+  "inputs":[{"tick":30,"action":"dodge"},{"tick":30,"action":"left","duration":3}],
+  "probes":[
+    {"name":"route","tick":0,"kind":"path","from":"Player","to":"Boss"},
+    {"name":"view","tick":40,"kind":"camera","target":"Boss","height":1.5},
+    {"name":"sight","tick":47,"kind":"ray","from":"Boss","to":"Player","height":1}
+  ],
+  "checks":[
+    {"label":"Player can reach the boss","probe":"route.reachable","eq":true},
+    {"label":"Lock-on keeps boss visible","probe":"view.clear_view","eq":true},
+    {"label":"Sightline clear after roll","probe":"sight.blocked","eq":false}
+  ]
+}

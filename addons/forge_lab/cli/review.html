@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forge Lab · Trace review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101116;color:#ece9e3;font:15px/1.45 system-ui,sans-serif;--line:#303039;--gold:#ffc084;--green:#78e3be}main{max-width:1240px;padding:25px 4vw 55px;margin:auto}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{padding-bottom:18px;border-bottom:1px solid var(--line)}small,output,.brand,b,code,.status{font:12px/1.45 ui-monospace,monospace;color:#b9b6c2}small{overflow-wrap:anywhere}.brand,.label{letter-spacing:.16em;text-transform:uppercase;font-weight:650}.brand,output,b{color:var(--gold)}.label{font-size:11px;color:#aff1dc}.brand:before{content:'◈';font-size:22px;vertical-align:middle;margin-right:10px}
+h1{font:normal clamp(29px,4vw,48px)/1.1 Georgia,serif;margin:26px 0 8px}h2{font-size:16px;margin:0 0 14px;font-weight:600}section,aside{min-width:0}article{background:#1a1b22;border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px;overflow:hidden}#body{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(265px,1fr);gap:18px;margin-top:24px}
+#hero{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#0b0a0d;border-radius:5px;margin:0 auto 12px}#hero[hidden]{display:none}.muted{color:#abaab8}.status{padding:5px 9px;border-radius:5px;border:1px solid currentColor;font-weight:bold}.ok{color:var(--green)}.bad{color:#ff8a80}
+button{background:transparent;cursor:pointer;border:1px solid #444450;color:#ededf6;padding:6px 12px;border-radius:5px;font:inherit}button:hover,button.active{background:#382e2d;border-color:#b38460;color:var(--gold)}input{accent-color:var(--gold);width:100%;margin:18px 0 10px}nav{flex-wrap:wrap}#events{overflow:auto;max-height:325px}#events button{display:block;text-align:left;width:100%;margin-bottom:5px;font-size:14px}#events b{margin-right:14px}#events small{display:block;padding:2px 0 0 46px}#checks div{padding:9px 0;border-top:1px solid var(--line);font-size:14px}.row span:last-child{font-family:monospace;color:#f1dfc1;text-align:right;overflow-wrap:anywhere}.row{margin:5px 0;align-items:baseline;font-size:13px}.row span:first-child{color:#b9b6c2;overflow-wrap:anywhere}#frames{display:flex;gap:7px;overflow:auto;margin-top:12px}#frames button{padding:4px;flex:1;font-size:12px}#frames img{display:block;width:100%;min-width:65px;margin-bottom:4px;border-radius:3px}#tracks{margin-top:14px}.lane{position:relative;height:16px;background:#333440;border-radius:3px;overflow:hidden;margin:5px 0}.lane i{position:absolute;height:100%;background:var(--gold)}.lane em{position:absolute;height:100%;width:2px;background:white}#profile{border-top:1px solid var(--line);padding-top:8px;margin-top:14px}
+@media(max-width:740px){#body{display:block}main{padding:16px}article{padding:14px}header small{display:none}#frames button{min-width:77px}}
+</style>
+<main><header><div class="brand">Forge Lab</div><small id="engine"></small><span id="status" class="status"></span></header>
+<h1 id="title"></h1><small id="summary"></small>
+<div id="body"><section><article>
+<img hidden id="hero" alt="Gameplay capture"><nav><button id="prev" aria-label="Previous sample">←</button>
+<output id="clock"></output><button id="next" aria-label="Next sample">→</button><small id="picture"></small></nav>
+<input aria-label="Sample tick" type="range" id="scrub" min="0" value="0"><div id="tracks"></div><div id="frames"></div>
+</article><article><h2>State at sample</h2><div id="state"></div></article></section>
+<aside><article><h2>Events</h2><div id="events"></div></article>
+<article><h2>Checks</h2><div id="checks"></div><div id="profile"></div></article></aside></div>
+<small>Use ← and → to move by sample. Captures show the nearest available frame. Step timings measure this run only.</small></main>
+<script>
+const d=__TRACE__;
+const el=id=>document.getElementById(id), add=(parent,tag,t,c)=>{const e=document.createElement(tag);e.textContent=t;if(c)e.className=c;parent.append(e);return e};
+const ticks=d.scenario.ticks, shots=d.captures, samples=[{tick:0,state:d.keyframes['0']},...d.samples];
+if(samples.at(-1).tick!==ticks)samples.push({tick:ticks,state:d.state});
+const fmt=x=>typeof x==='number'?+x.toFixed(3):Array.isArray(x)?x.map(fmt).join(', '):typeof x==='object'?JSON.stringify(x):String(x);
+const row=(p,k,v)=>{let r=add(p,'div','','row');add(r,'span',k.replaceAll('_',' '));add(r,'span',fmt(v))};
+el('title').textContent=d.scenario.name||d.scene;el('engine').textContent='GODOT '+d.engine+'   /   '+d.mode.toUpperCase();
+el('summary').textContent=d.scene+'   ·   '+ticks+' ticks at '+d.physics_hz+' Hz   ·   '+d.events.length+' events';
+el('status').textContent=d.ok?'PASS':'FAILED';el('status').classList.add(d.ok?'ok':'bad');
+el('scrub').max=samples.length-1;
+function near(array,t){return array.reduce((best,x,i)=>Math.abs(x.tick-t)<Math.abs(array[best].tick-t)?i:best,0)}
+shots.forEach((x,i)=>{let b=add(el('frames'),'button',x.tick);const img=document.createElement('img');img.src=x.src;img.alt=x.pass;b.prepend(img);b.onclick=()=>show(near(samples,x.tick),i)});
+for(let e of d.events){let b=add(el('events'),'button','');add(b,'b',String(e.tick).padStart(3,'0'));add(b,'span',e.kind);let details=Object.entries(e).filter(([k])=>!['tick','kind'].includes(k)).map(([k,v])=>k+' '+fmt(v)).join(' · ');if(details)add(b,'small',details);b.onclick=()=>show(near(samples,e.tick))}
+if(!d.events.length)el('events').textContent='No events recorded.';
+for(let c of d.checks){let div=add(el('checks'),'div',(c.passed?'✓  ':'×  ')+(c.label||c.field||c.event||c.metric||c.probe),c.passed?'ok':'bad');let op=['eq','ne','gt','gte','lt','lte','in'].find(x=>x in c);let sign={eq:'=',ne:'≠',gt:'>',gte:'≥',lt:'<',lte:'≤',in:'in'}[op];add(div,'small','  ·  '+fmt(c.actual)+' '+sign+' '+fmt(c[op]))}
+if(!d.checks.length)el('checks').textContent='Observation only. No assertions.';
+if(d.changed_images?.length)add(el('checks'),'div',d.changed_images.length+' image(s) changed. Review captures.','muted');
+if(d.divergence)add(el('checks'),'div','Replay diverged in '+d.divergence.section,'bad');
+row(el('profile'),'Step p95',d.profile.step_p95_us+' µs');row(el('profile'),'Nodes at section ends',d.profile.nodes);
+function lane(name,when,color){if(!samples.some(x=>when(x.state)))return;add(el('tracks'),'small',name);let l=add(el('tracks'),'div','','lane'),start=null;for(let i=0;i<samples.length;i++){let s=samples[i],on=when(s.state);if(on&&start===null)start=s.tick;if(start!==null&&(!on||i===samples.length-1)){let a=add(l,'i','');a.style.cssText='background:'+color+';left:'+start*100/(ticks+1)+'%;width:'+(s.tick-start+(on?1:0))*100/(ticks+1)+'%';start=null}}add(l,'em','')}
+lane('Boss active',s=>s.boss_state==='active','#ff936e');lane('Invulnerable',s=>s.invulnerable,'#61d9bd');
+function show(i,shot){i=Math.min(Math.max(i,0),samples.length-1);el('scrub').value=i;let {tick,state}=samples[i];
+el('clock').textContent='TICK '+tick+' / '+ticks+'  ·  '+(tick/d.physics_hz).toFixed(3)+' s';el('state').replaceChildren();
+for(let [k,v] of Object.entries(state))row(el('state'),k,v);
+if(shots.length){let j=shot??near(shots,tick);el('hero').hidden=false;el('hero').src=shots[j].src;el('picture').textContent=shots[j].pass+' · frame '+shots[j].tick;[...el('frames').children].forEach((b,n)=>b.classList.toggle('active',j===n))}
+[...el('events').children].forEach((b,n)=>b.classList.toggle('active',d.events[n].tick===tick));document.querySelectorAll('.lane em').forEach(l=>l.style.left=tick*100/(ticks+1)+'%')}
+const move=n=>show(+el('scrub').value+n);el('prev').onclick=()=>move(-1);el('next').onclick=()=>move(1);el('scrub').oninput=()=>move(0);
+document.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}};
+show(near(samples,d.events.find(x=>['damage','evade','block'].includes(x.kind))?.tick??ticks));
+</script></html>

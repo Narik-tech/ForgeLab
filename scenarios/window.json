@@ -1,0 +1,7 @@
+{
+ "base":{"name":"Dodge window search","scene":"res://demo/arena.tscn","ticks":60,
+         "inputs":[{"action":"dodge","tick":1}],"checks":[{"event":"evade","eq":1}]},
+ "vary":{"inputs.0.tick":{"start":1,"stop":61}},
+ "fields":["player_hp","stamina"],
+ "expect_pass":[23,24,25,26,27,28,29,30,31,32,33,34,35,36,37]
+}
