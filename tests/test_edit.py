@@ -100,6 +100,15 @@ class SceneEdits(unittest.TestCase):
         self.assertEqual(alarm["nodes"][0]["schema"]["connections"][0]["method"], "_on_timeout")
         self.request(ok=False, ops=ops, commit=True, expected_sha256=dry["sha256"])
 
+    def test_turns_and_mirrored_scale(self):
+        for key, value in (("rotation_degrees", [0, 180, 0]), ("rotation_degrees", [0, 270, 0]),
+                           ("rotation_degrees", [120, 30, 200]), ("rotation", [0, 4, 0]), ("scale", [-1, 1, 1])):
+            with self.subTest(key=key, value=value):
+                self.scene.write_bytes(self.original)
+                result = self.request(ops=[setting("Hero", key, value)], commit=True, expected_sha256=self.initial)
+                self.assertTrue(result["committed"])
+                self.assertIn("transform = Transform3D(", self.scene.read_text(encoding="utf-8"))
+
     def test_scope_and_incomplete_scene(self):
         result = self.request(depth=0, fields=["stamina"], schema=True)
         self.assertTrue(result["truncated"])

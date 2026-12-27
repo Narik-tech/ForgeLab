@@ -27,6 +27,8 @@ func capture(tools, root: Node, args: Dictionary, file: String) -> Dictionary:
 	var result := {"ok": true, "pass": mode}
 	var offscreen: SubViewport
 	var swaps := []
+	var tree := root.get_tree()
+	var was_paused := tree.paused
 	if mode != "color" or not orbit.is_empty():
 		if current == null and orbit.is_empty():
 			return {"ok": false, "error": "No camera. Specify orbit.target."}
@@ -62,6 +64,8 @@ func capture(tools, root: Node, args: Dictionary, file: String) -> Dictionary:
 				if mode == "ids" and tools._nodes(root, "GeometryInstance3D").size() > 110592:
 					offscreen.free()
 					return {"ok": false, "error": "Object pass supports at most 110592 geometry nodes."}
+				# The game must not change a material that is about to be put back.
+				tree.paused = true
 				swaps = _override(tools, root, result, args)
 			"unshaded":
 				viewport.debug_draw = Viewport.DEBUG_DRAW_UNSHADED
@@ -77,6 +81,8 @@ func capture(tools, root: Node, args: Dictionary, file: String) -> Dictionary:
 		if is_instance_valid(swap[0]):
 			swap[0].material_override = swap[1]
 			swap[0].material_overlay = swap[2]
+	if mode in ["ids", "depth"]:
+		tree.paused = was_paused
 	if offscreen:
 		offscreen.free()
 	if image == null or image.is_empty():

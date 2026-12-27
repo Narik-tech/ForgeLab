@@ -116,9 +116,18 @@ func _nodes(base: Node, type: String) -> Array[Node]:
 
 func _exclude(root: Node, path, ignore: Array[RID]) -> void:
 	var node := _node(root, path)
-	if node:
-		for obj in _nodes(node, "CollisionObject3D"):
-			ignore.append(obj.get_rid())
+	if not node:
+		return
+	for obj in _nodes(node, "CollisionObject3D"):
+		ignore.append(obj.get_rid())
+	# A head or a hand is inside the body it belongs to. Static bodies stay, as a
+	# marker placed under the level must not make its walls transparent.
+	while node != root:
+		node = node.get_parent()
+		if node is CollisionObject3D and not node is StaticBody3D:
+			ignore.append(node.get_rid())
+			if node is PhysicsBody3D:
+				return
 
 func _pathfind(world: World3D, start: Vector3, end: Vector3, limit: int, args: Dictionary) -> Dictionary:
 	var nav := world.navigation_map
@@ -150,12 +159,24 @@ func _bounds(root: Node, node: Node, limit: int, args: Dictionary) -> Dictionary
 	var rows := []
 	var total := 0
 	var source := "geometry"
+	var unmeasured := []
 	for item in _nodes(node, "VisualInstance3D"):
 		if not item.is_visible_in_tree():
 			continue
 		if not item is GeometryInstance3D:
 			continue
-		var box: AABB = item.global_transform * item.get_aabb()
+		var local: AABB = item.get_aabb()
+		if local.size.is_zero_approx() and item is MultiMeshInstance3D:
+			var batch: MultiMesh = item.multimesh
+			if batch and batch.mesh and batch.instance_count > 0 and batch.visible_instance_count != 0:
+				# The dummy renderer keeps no instance transforms.
+				local = batch.custom_aabb
+				if local.size.is_zero_approx():
+					unmeasured.append(_path(root, item))
+		# An effect with nothing to draw must not pull the bounds to its origin.
+		if local.size.is_zero_approx():
+			continue
+		var box: AABB = item.global_transform * local
 		bounds = box if total == 0 else bounds.merge(box)
 		total += 1
 		if args.get("detail", false) and rows.size() < limit:
@@ -174,9 +195,15 @@ func _bounds(root: Node, node: Node, limit: int, args: Dictionary) -> Dictionary
 			if args.get("detail", false) and rows.size() < limit:
 				rows.append({"node": _path(root, shape), "center": vec(box.get_center()), "size": vec(box.size)})
 	if total == 0:
+		if not unmeasured.is_empty():
+			return _error("This renderer cannot measure MultiMesh geometry. Use a rendered session.")
 		return _error("No visible geometry or enabled collision shape in subtree.")
-	return {"ok": true, "center": vec(bounds.get_center()), "size": vec(bounds.size),
+	var result := {"ok": true, "center": vec(bounds.get_center()), "size": vec(bounds.size),
 		"count": total, "geometry": rows, "source": source}
+	if not unmeasured.is_empty():
+		result["unmeasured_count"] = unmeasured.size()
+		result["unmeasured"] = unmeasured.slice(0, limit)
+	return result
 
 func _skeleton(root: Node, node: Node, limit: int, args: Dictionary) -> Dictionary:
 	var bones := []
@@ -209,7 +236,8 @@ func _animation(root: Node, node: Node, limit: int, args: Dictionary) -> Diction
 		if mixer is AnimationPlayer:
 			row["playing"] = mixer.is_playing()
 			row["current"] = str(mixer.current_animation)
-			if not mixer.assigned_animation.is_empty():
+			# After stop() a clip is still assigned, but it has no position to read.
+			if mixer.is_animation_active():
 				row["time"] = mixer.current_animation_position
 				row["duration"] = mixer.current_animation_length
 				row["speed"] = mixer.get_playing_speed()

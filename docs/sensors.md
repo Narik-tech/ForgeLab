@@ -32,11 +32,11 @@ Each row shows additional fields for `op: "query"`. Supply `kind` with the name 
 | camera | `{"target":[0,1.2,0]}` | Frustum, screen position in viewport pixels and ray from active camera |
 | overlap | `{"at":"Player","height":1,"radius":1.5,"limit":16}` | Sphere intersection, one entry per collider shape, including the origin body |
 | path | `{"from":"Player","to":"Boss","layers":1,"tolerance":0.5}` | Route, full length, start and end gaps, reachability |
-| bounds | `{"node":"Boss","detail":true}` | Combined world AABB of visible geometry. Falls back to enabled collision shapes when visual geometry is absent, as in the headless demo |
+| bounds | `{"node":"Boss","detail":true}` | Combined world AABB of visible geometry. Falls back to enabled collision shapes when visual geometry is absent, as in the headless demo. Empty meshes are skipped. `unmeasured` lists MultiMesh nodes the headless renderer cannot measure, unless they have a `custom_aabb` |
 | animation | `{"node":"Player","clip":"roll"}` | AnimationPlayer or AnimationTree activity, available clips, root motion translation, top-level and nested state machines, optional per-clip track destinations and key counts |
 | skeleton | `{"node":"Player","offset":0,"limit":24}` | Bones by rig and index, parent indices, world positions and rotations |
 
-Points accept an explicit `[x,y,z]` or a Node3D path. Height is added only to node positions along world Y. Its default is 1 for rays, cameras and orbit targets, and 0 for overlap and path. Use `from_height` and `to_height` for asymmetric rays. Ray and camera checks automatically ignore physics objects under named endpoints. Use explicit coordinates to include those bodies. Set an integer collision `mask` or `areas` boolean to filter. Area3D is included by default only for overlaps.
+Points accept an explicit `[x,y,z]` or a Node3D path. Height is added only to node positions along world Y. Its default is 1 for rays, cameras and orbit targets, and 0 for overlap and path. Use `from_height` and `to_height` for asymmetric rays. Ray and camera checks automatically ignore physics objects under named endpoints, and the moving body or area an endpoint is part of. A static body above an endpoint still blocks. Use explicit coordinates to include those bodies. Set an integer collision `mask` or `areas` boolean to filter. Area3D is included by default only for overlaps.
 
 The path query needs a synchronized navigation region in the default World3D. It accepts only a route whose two endpoints lie within tolerance. The arena uses direct movement and provides a floor navigation polygon for probes. An empty result from animation or skeleton is valid for procedural characters, including this demo. Track validation checks only that the destination node resolves. Bounds use mesh AABBs, which may include unused space around animated geometry.
 
@@ -67,7 +67,7 @@ The default color capture includes the HUD. An orbit or diagnostic view uses a t
 | unshaded | Viewport debug view without lighting |
 | overdraw | Viewport debug view of overlapping fragment work where supported by the renderer |
 
-The ID and depth views temporarily replace materials inside the disposable run. These views approximate opaque geometry. They ignore material-specific displacement, cutouts and transparency. ID colors are quantized to 48 levels per channel for 110,592 possible codes. Exclude edge pixels and check the palette when changing renderer. The active scene camera and original materials remain in place after capture. The debugger does not freeze independent GPU effects or nodes with an always-on process mode. Collect screenshots serially.
+The ID and depth views temporarily replace materials inside the disposable run and pause the tree while they do. These views approximate opaque geometry. They ignore material-specific displacement, cutouts and transparency. ID colors are quantized to 48 levels per channel for 110,592 possible codes. Exclude edge pixels and check the palette when changing renderer. The active scene camera and original materials remain in place after capture. The debugger does not freeze independent GPU effects or nodes with an always-on process mode. Collect screenshots serially.
 
 ## Verify after upgrading Godot
 

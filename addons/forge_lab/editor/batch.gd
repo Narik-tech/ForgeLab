@@ -168,7 +168,11 @@ func _verify(a: Node, b: Node, before: SceneState, after: SceneState, changes: A
 		if change.op == "set":
 			var lhs: Variant = x.get(change.property)
 			var rhs: Variant = y.get(change.property)
-			if lhs is Resource:
+			if x is Node3D and change.property in ["rotation", "rotation_degrees", "scale"]:
+				# Only the transform is stored. The same turn can read back as other angles.
+				if not x.transform.basis.is_equal_approx(y.transform.basis):
+					return "Transform mismatch on reload"
+			elif lhs is Resource:
 				if not rhs is Resource or lhs.get_class() != rhs.get_class():
 					return "Resource mismatch on reload"
 			elif lhs is Vector3 or lhs is Vector2 or lhs is Color:
